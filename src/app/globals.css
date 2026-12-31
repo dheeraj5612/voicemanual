@@ -32,3 +32,19 @@
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
+
+/* ─── Dark mode ───────────────────────────────────────────────────────────── */
+@media screen and (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; }
+  .bg-white { background-color: #0f172a; }
+  .bg-slate-50 { background-color: #020617; }
+  .bg-slate-100 { background-color: #1e293b; }
+  .text-slate-900, .text-slate-800, .text-slate-700 { color: #f1f5f9; }
+  .text-slate-600, .text-slate-500 { color: #cbd5e1; }
+  .border-slate-100, .border-slate-200, .border-slate-300 { border-color: #334155; }
+  .input-field { background-color: #1e293b; color: #f1f5f9; border-color: #334155; }
+}
+
+@media print {
+  aside { display: none !important; }
+}

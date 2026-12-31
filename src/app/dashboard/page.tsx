@@ -20,6 +20,7 @@ import {
   Filter,
 } from "lucide-react";
 import type { AnalyticsSummary } from "@/types";
+import { download, toCsv } from "@/lib/export";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -862,6 +863,8 @@ function EscalationsSection({ brandId }: { brandId: string }) {
   const [loading, setLoading] = useState(true);
   const [expandedCase, setExpandedCase] = useState<string | null>(null);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const loadEscalations = useCallback(async () => {
     try {
@@ -899,6 +902,37 @@ function EscalationsSection({ brandId }: { brandId: string }) {
     }
   }
 
+  const statuses = [...new Set(escalations.map((e) => e.status))];
+  const needle = query.trim().toLowerCase();
+  const visible = escalations.filter(
+    (e) =>
+      (statusFilter === "all" || e.status === statusFilter) &&
+      [e.sku.sku, e.category, e.email, e.description]
+        .join(" ")
+        .toLowerCase()
+        .includes(needle),
+  );
+
+  function exportCases(format: "csv" | "json") {
+    const rows = visible.map((e) => ({
+      sku: e.sku.sku,
+      product: e.sku.productLine.name,
+      category: e.category ?? "General",
+      email: e.email ?? "",
+      status: e.status,
+      createdAt: e.createdAt,
+    }));
+    if (format === "json") {
+      download("escalations.json", JSON.stringify(rows, null, 2), "application/json");
+    } else {
+      download(
+        "escalations.csv",
+        toCsv(["sku", "product", "category", "email", "status", "createdAt"], rows),
+        "text/csv",
+      );
+    }
+  }
+
   if (loading) return <LoadingState />;
 
   return (
@@ -910,6 +944,34 @@ function EscalationsSection({ brandId }: { brandId: string }) {
           description="When customers need human help, their cases will appear here."
         />
       ) : (
+        <>
+        <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
+          <input
+            type="search"
+            aria-label="Search escalations"
+            placeholder="Search SKU, category, email..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="input-field !w-64"
+          />
+          <select
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="input-field !w-40"
+          >
+            <option value="all">All statuses</option>
+            {statuses.map((status) => (
+              <option key={status} value={status}>{status}</option>
+            ))}
+          </select>
+          <span className="text-sm text-slate-500" aria-live="polite">
+            {visible.length} of {escalations.length}
+          </span>
+          <button type="button" onClick={() => exportCases("csv")} className="ml-auto text-sm font-medium text-blue-600">Export CSV</button>
+          <button type="button" onClick={() => exportCases("json")} className="text-sm font-medium text-blue-600">Export JSON</button>
+          <button type="button" onClick={() => window.print()} className="text-sm font-medium text-blue-600">Print</button>
+        </div>
         <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
           <table className="w-full text-sm">
             <thead>
@@ -923,7 +985,7 @@ function EscalationsSection({ brandId }: { brandId: string }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {escalations.map((esc) => (
+              {visible.map((esc) => (
                 <>
                   <tr
                     key={esc.id}
@@ -998,6 +1060,7 @@ function EscalationsSection({ brandId }: { brandId: string }) {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );
